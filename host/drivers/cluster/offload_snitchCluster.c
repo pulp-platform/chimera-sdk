@@ -17,6 +17,7 @@
 #include "util.h"
 #include "shared.h"
 #include "log.h"
+#include "clint.h"
 
 // Import HAL Headers
 #include "device_api.h"
@@ -75,9 +76,9 @@ static void _wake_hart(uint32_t hartID) {
 
 /* Gives the cores time to reach the bootrom's first wfi: a wake-up before that is lost or traps. */
 static void _wait_snitchCluster_boot(void) {
-    for (int i = 0; i < 5000; i++) {
-        asm volatile("addi x0, x0, 0\n" :::);
-    }
+    // Over 250 us at any RTC phase: more than twice what the cores need on RTL
+    uint32_t rtc_freq = *reg32(&__base_regs, CHESHIRE_RTC_FREQ_REG_OFFSET);
+    clint_spin_ticks(rtc_freq / 4000 + 2);
 }
 
 /* Returns the global hart ID for the given cluster and core index. */
