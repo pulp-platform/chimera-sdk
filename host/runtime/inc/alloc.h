@@ -28,7 +28,7 @@
  * It implements a simple linked-list based allocator that manages heap memory regions.
  *
  * The allocator uses a first-fit algorithm with a freelist to track available memory blocks.
- * Memory is aligned to 4-byte boundaries for optimal performance.
+ * Memory is aligned to 8-byte boundaries for optimal performance.
  *
  * @{
  */
@@ -38,7 +38,7 @@
  *
  * All allocated memory blocks are aligned to this boundary for optimal access performance.
  */
-#define ALLOC_ALIGNMENT 4
+#define ALLOC_ALIGNMENT 8
 
 /**
  * @brief Macro to align a size to the memory alignment boundary.
