@@ -54,12 +54,17 @@ static void _setup_trampoline(uint32_t hartID, void (*function)(void *), void *a
     shared_data.trampoline_ack[trampoline_idx] = 0;
 }
 
+/* fence writes back and invalidates CVA6's write-back D$, so the next loads re-read memory. */
+static inline void _drop_cached_copies(void) {
+    fence();
+}
+
 /* Waits until the given hart's trampoline has read its entries. */
 static void _wait_trampoline_ack(uint32_t hartID) {
     // One word load per poll: shared_data is packed, so a plain access reads byte by byte
     volatile uint32_t *ack =
         (volatile uint32_t *)(uintptr_t)&shared_data.trampoline_ack[hartID - CLUSTER_HART_BASE];
-    while (*ack == 0);
+    while (*ack == 0) _drop_cached_copies();
 }
 
 /* Writes the address every woken Snitch core jumps to. */
@@ -221,6 +226,7 @@ int snitchCluster_busy(uint8_t clusterId) {
 /* Busy-waits until the cluster's first core has returned. */
 void wait_snitchCluster_busy(uint8_t clusterId) {
     while (snitchCluster_busy(clusterId) == 1);
+    _drop_cached_copies();
 }
 
 /*
@@ -255,6 +261,7 @@ uint32_t wait_snitchCluster_return(uint8_t clusterId) {
 
     while (*snitchReturnAddr == 0) {
     }
+    _drop_cached_copies();
 
     uint32_t retVal = *snitchReturnAddr;
     *snitchReturnAddr = 0;
